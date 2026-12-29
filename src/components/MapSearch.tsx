@@ -11,7 +11,8 @@ type Place = {
 
 /**
  * Place search powered by Photon (photon.komoot.io), an open geocoder built on
- * OpenStreetMap data and designed for autocomplete. Results are biased to the UK.
+ * OpenStreetMap data and designed for autocomplete. Results are biased to the UK
+ * and fetched through /api/geocode rather than called from the browser.
  */
 export function MapSearch({
   onPick,
@@ -36,31 +37,13 @@ export function MapSearch({
       setBusy(true)
 
       try {
-        const url = new URL('https://photon.komoot.io/api/')
-        url.searchParams.set('q', term)
-        url.searchParams.set('limit', '6')
-        url.searchParams.set('lang', 'en')
-        // Bias towards Great Britain and Ireland
-        url.searchParams.set('bbox', '-9.0,49.5,2.2,61.2')
-
-        const res = await fetch(url, { signal: controller.signal })
-        const json = await res.json()
-
-        const places: Place[] = (json.features ?? [])
-          .filter((f: { geometry?: { coordinates?: number[] } }) => f.geometry?.coordinates)
-          .map((f: { properties: Record<string, string>; geometry: { coordinates: number[] } }) => {
-            const p = f.properties
-            const detail = [p.district, p.city, p.county, p.state]
-              .filter((v, i, arr) => v && arr.indexOf(v) === i)
-              .slice(0, 2)
-              .join(', ')
-            return {
-              name: p.name ?? p.street ?? 'Unnamed place',
-              detail: detail || p.country || '',
-              lng: f.geometry.coordinates[0],
-              lat: f.geometry.coordinates[1],
-            }
-          })
+        // Geocoding goes through our own /api/geocode so a rate-limited
+        // upstream cannot surface as an opaque CORS error in the browser.
+        const res = await fetch(`/api/geocode?q=${encodeURIComponent(term)}`, {
+          signal: controller.signal,
+        })
+        const json = (await res.json()) as { places?: Place[] }
+        const places: Place[] = json.places ?? []
 
         setResults(places)
         setOpen(true)
