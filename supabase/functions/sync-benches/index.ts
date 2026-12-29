@@ -10,10 +10,16 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
+// Ordered by what actually answers. overpass-api.de has been returning 406 to
+// every caller and kumi 504/429, so both sit at the back; putting them first
+// meant burning two timeouts before reaching a working instance. The start
+// index rotates per call so no single volunteer instance carries the load.
 const OVERPASS_ENDPOINTS = [
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.openstreetmap.fr/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter',
 ]
 
 const GRID = 0.1
@@ -49,7 +55,13 @@ function tilesFor(minLat: number, minLng: number, maxLat: number, maxLng: number
 
 async function overpass(query: string): Promise<{ json: any; endpoint: string }> {
   const errors: string[] = []
-  for (const endpoint of OVERPASS_ENDPOINTS) {
+  // Spread load: start somewhere different each call, then wrap around.
+  const offset = Math.floor(Math.random() * 3)
+  const ordered = OVERPASS_ENDPOINTS.map(
+    (_, i) => OVERPASS_ENDPOINTS[(i + offset) % OVERPASS_ENDPOINTS.length]
+  )
+
+  for (const endpoint of ordered) {
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
