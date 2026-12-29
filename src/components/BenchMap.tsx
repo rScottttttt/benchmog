@@ -148,7 +148,9 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
       min_lng: bounds.getWest(),
       max_lat: bounds.getNorth(),
       max_lng: bounds.getEast(),
-      max_rows: 3000,
+      // PostgREST caps a response at 1000 rows, so asking for more buys nothing.
+      // Panning accumulates benches into benchCache, so dense cities still fill in.
+      max_rows: 1000,
     })
 
     if (!error && data) {
@@ -193,10 +195,9 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
     })
     mapRef.current = map
 
-    map.addControl(
-      new AttributionControl({ compact: true }),
-      'bottom-right'
-    )
+    // No `compact` flag: MapLibre shows the full OpenStreetMap credit on wide
+    // screens and collapses to a pill only on narrow ones.
+    map.addControl(new AttributionControl(), 'bottom-right')
     map.addControl(
       new NavigationControl({ showCompass: false }),
       'bottom-right'

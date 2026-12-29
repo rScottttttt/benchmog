@@ -1,0 +1,6 @@
+# Minimal Supabase CLI config for BenchMog.
+# `supabase link --project-ref <ref>` then `supabase db push` applies ./migrations.
+project_id = "benchmog"
+
+[functions.sync-benches]
+verify_jwt = true
