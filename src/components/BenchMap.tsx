@@ -136,7 +136,11 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
     if (!map) return
 
     const zoom = map.getZoom()
-    if (zoom < 7.5) {
+    // The landing view sits at 5.4, so gating at 7.5 meant a first-time visitor
+    // was met by an empty country and "0 benches here". Load from 5 and let the
+    // clusterer do the work: the viewport query is capped at 1000 rows, which is
+    // plenty to show benches are everywhere, and panning fills in the rest.
+    if (zoom < 5) {
       setLoading(false)
       return
     }
@@ -500,7 +504,7 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
       {ready && count === 0 && !loading && (
         <div className="pointer-events-none absolute inset-x-0 bottom-32 z-10 flex justify-center px-6">
           <p className="rounded-2xl border border-ink-700 bg-ink-900/90 px-4 py-2.5 text-center text-xs text-chalk-dim backdrop-blur">
-            Zoom in to load benches, or tap the crosshair to jump to your location.
+            Zoom in for every bench here, or tap the crosshair to jump to your location.
           </p>
         </div>
       )}
