@@ -1,26 +1,186 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* Surfaces: near-black with a green cast, like dusk on a hillside */
+  --color-ink-950: #080a08;
+  --color-ink-900: #0b0e0c;
+  --color-ink-850: #10150f;
+  --color-ink-800: #141a16;
+  --color-ink-700: #1e2620;
+  --color-ink-600: #2b352d;
+  --color-ink-500: #3d4a3f;
+
+  /* Text */
+  --color-chalk: #f4f7f2;
+  --color-chalk-dim: #c3cdbf;
+  --color-moss: #8b9a8c;
+
+  /* Accents */
+  --color-acid: #c8ff4d;
+  --color-acid-dark: #9fd42b;
+  --color-sunset: #ff9a3c;
+  --color-gold: #ffd166;
+  --color-violet: #a98bff;
+  --color-danger: #ff6b5e;
+
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1.25rem;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  html {
+    background: var(--color-ink-950);
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--color-ink-950);
+    color: var(--color-chalk);
+    font-family: var(--font-sans);
+    overscroll-behavior-y: none;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    background: var(--color-acid);
+    color: var(--color-ink-950);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility tap-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Thin scrollbars that don't fight the dark UI */
+@layer utilities {
+  .scroll-slim {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-600) transparent;
+  }
+  .scroll-slim::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scroll-slim::-webkit-scrollbar-thumb {
+    background: var(--color-ink-600);
+    border-radius: 999px;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Safe-area padding for the bottom nav on iOS */
+  .pb-safe {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+  }
+  .mb-safe {
+    margin-bottom: calc(env(safe-area-inset-bottom, 0px));
+  }
+  .pt-safe {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .glow-acid {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-acid) 35%, transparent),
+      0 8px 32px -8px color-mix(in srgb, var(--color-acid) 45%, transparent);
+  }
+  .glow-gold {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-gold) 40%, transparent),
+      0 8px 32px -8px color-mix(in srgb, var(--color-gold) 50%, transparent);
+  }
+}
+
+/* ---- MapLibre: restyle the default chrome to match ---- */
+.maplibregl-ctrl-group {
+  background: var(--color-ink-800) !important;
+  border: 1px solid var(--color-ink-700) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--color-ink-700) !important;
+}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.6);
+}
+.maplibregl-ctrl-attrib {
+  background: rgba(8, 10, 8, 0.82) !important;
+  border-radius: 10px 0 0 0 !important;
+  font-size: 10px !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--color-chalk-dim) !important;
+}
+.maplibregl-popup-content {
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+.maplibregl-popup-tip {
+  display: none !important;
+}
+.maplibregl-canvas:focus {
+  outline: none;
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-pop-in { animation: pop-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-up { animation: slide-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  70% { transform: scale(2.2); opacity: 0; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.animate-pulse-ring { animation: pulse-ring 2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+  animation: shimmer 1.6s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
