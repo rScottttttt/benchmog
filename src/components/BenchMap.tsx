@@ -1,16 +1,16 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Map as MLMap,
-  Marker,
-  NavigationControl,
-  AttributionControl,
-  type GeoJSONSource,
-  type LngLatBounds,
-  type MapLayerMouseEvent,
-} from 'maplibre-gl'
+import { Map as MLMap, Marker, NavigationControl, AttributionControl, type GeoJSONSource, type LngLatBounds, type MapLayerMouseEvent, setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+
+// Turbopack rewrites the URL MapLibre uses to find its own worker, and the
+// rewritten path 404s to Next's HTML page, which the browser rejects as the
+// wrong MIME type — the map then renders black with only "Worker failed to
+// load" in the console. scripts/copy-maplibre-worker.mjs copies the worker
+// into public/ on predev and prebuild, so point MapLibre straight at it.
+setWorkerUrl('/maplibre-gl-worker.mjs')
+
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { darkMapStyle } from '@/lib/mapStyle'
@@ -41,6 +41,7 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
   const [selected, setSelected] = useState<MapBench | null>(null)
   const [locating, setLocating] = useState(false)
   const [userPos, setUserPos] = useState<[number, number] | null>(null)
+  const [noWebgl, setNoWebgl] = useState(false)
 
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
@@ -179,6 +180,20 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
   // ---- map setup ----
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
+
+    // MapLibre 6 needs WebGL2 and throws from the constructor without it. That
+    // exception escapes the effect and takes the whole page down to Next's error
+    // screen, so check first and show something useful instead.
+    try {
+      const probe = document.createElement('canvas')
+      if (!probe.getContext('webgl2')) {
+        setNoWebgl(true)
+        return
+      }
+    } catch {
+      setNoWebgl(true)
+      return
+    }
 
     const map = new MLMap({
       container: containerRef.current,
@@ -424,6 +439,21 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
   return (
     <div className="relative h-[calc(100dvh-5rem)] w-full">
       <div ref={containerRef} className="absolute inset-0" />
+
+      {noWebgl && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-ink-950 px-6">
+          <div className="max-w-sm text-center">
+            <p className="font-display text-lg text-chalk">The map needs WebGL2</p>
+            <p className="mt-2 text-sm leading-relaxed text-moss">
+              Your browser has it switched off or does not support it. Everything
+              else still works — you can browse the{' '}
+              <a href="/feed" className="text-acid underline underline-offset-2">feed</a>{' '}
+              and the{' '}
+              <a href="/leaderboard" className="text-acid underline underline-offset-2">leaderboard</a>.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Top bar */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 pt-safe">

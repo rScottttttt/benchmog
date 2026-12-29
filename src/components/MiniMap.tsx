@@ -1,8 +1,16 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Map as MLMap, Marker, AttributionControl } from 'maplibre-gl'
+import { Map as MLMap, Marker, AttributionControl, setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+
+// Turbopack rewrites the URL MapLibre uses to find its own worker, and the
+// rewritten path 404s to Next's HTML page, which the browser rejects as the
+// wrong MIME type — the map then renders black with only "Worker failed to
+// load" in the console. scripts/copy-maplibre-worker.mjs copies the worker
+// into public/ on predev and prebuild, so point MapLibre straight at it.
+setWorkerUrl('/maplibre-gl-worker.mjs')
+
 import { darkMapStyle } from '@/lib/mapStyle'
 
 /** A small, non-interactive locator map for a single bench. */
