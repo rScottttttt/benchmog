@@ -81,7 +81,9 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
       features: secret.map(toFeature),
     })
 
-    setCount(all.length)
+    // Not setCount here: at wide zooms the viewport query is thinned, so the
+    // number of markers is far lower than the number of benches in view. The
+    // real figure comes from benches_in_bbox_count in loadBenches.
   }, [])
 
   /** Ask OpenStreetMap for benches in this viewport, then reload from the DB. */
@@ -148,15 +150,23 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
     const bounds = map.getBounds()
     setLoading(true)
 
-    const { data, error } = await supabase.rpc('benches_in_bbox', {
+    const box = {
       min_lat: bounds.getSouth(),
       min_lng: bounds.getWest(),
       max_lat: bounds.getNorth(),
       max_lng: bounds.getEast(),
-      // PostgREST caps a response at 1000 rows, so asking for more buys nothing.
-      // Panning accumulates benches into benchCache, so dense cities still fill in.
-      max_rows: 1000,
-    })
+    }
+
+    // Two queries: the markers to draw, and how many benches are really in view.
+    // Wide viewports hold far more than PostgREST will return (it caps a response
+    // at 1000 rows), so benches_in_bbox thins them to an even spread across the
+    // area and the honest total comes from the count.
+    const [{ data, error }, { data: total }] = await Promise.all([
+      supabase.rpc('benches_in_bbox', { ...box, max_rows: 1000 }),
+      supabase.rpc('benches_in_bbox_count', box),
+    ])
+
+    if (typeof total === 'number') setCount(total)
 
     if (!error && data) {
       for (const b of data as MapBench[]) benchCache.current.set(b.id, b)
