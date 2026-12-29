@@ -102,3 +102,9 @@ Some secret benches are genuinely remote. Check the weather, tell someone where 
 going, carry a map that works without signal, and follow the
 [Countryside Code](https://www.gov.uk/government/publications/the-countryside-code).
 Take your litter home.
+
+## Marketing
+
+Shot lists and generation prompts for three launch films — "Bro Knew a Spot", "Mog Battle"
+and "The Streak" — are in [`docs/marketing-videos.md`](docs/marketing-videos.md), including
+which real secret benches to shoot at.
