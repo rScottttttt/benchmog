@@ -438,7 +438,14 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
 
   return (
     <div className="relative h-[calc(100dvh-5rem)] w-full">
-      <div ref={containerRef} className="absolute inset-0" />
+      {/* h-full, not `absolute inset-0`: MapLibre adds .maplibregl-map to this
+          element and its stylesheet sets `position: relative`, which beats the
+          Tailwind `absolute` and leaves inset-0 with nothing to size against.
+          The div then collapses to 0px and, because the same rule sets
+          `overflow: hidden`, clips the canvas away entirely — the map renders
+          into its buffer but nothing is visible. The parent already supplies
+          the height, so fill it directly. */}
+      <div ref={containerRef} className="h-full w-full" />
 
       {noWebgl && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-ink-950 px-6">
