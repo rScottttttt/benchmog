@@ -103,6 +103,19 @@ going, carry a map that works without signal, and follow the
 [Countryside Code](https://www.gov.uk/government/publications/the-countryside-code).
 Take your litter home.
 
+## Satellite view
+
+The map has a satellite toggle. By default it uses EOX's Sentinel-2 cloudless
+mosaic for 2016, which its WMTS metadata releases under CC BY 4.0 — commercial
+use allowed, attribution required, and crucially no API key or account, unlike
+Esri World Imagery (not licensed for a keyless public app) or Mapbox. At 10 m
+per pixel it shows whether a bench sits in woodland, on a clifftop or beside a
+car park, but it cannot resolve the bench itself.
+
+For sub-metre imagery set `NEXT_PUBLIC_MAPTILER_KEY`; MapTiler's free tier
+covers 100k tiles a month. The style picks it up automatically and swaps the
+attribution with it.
+
 ## Marketing
 
 Shot lists and generation prompts for three launch films — "Bro Knew a Spot", "Mog Battle"

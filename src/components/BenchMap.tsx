@@ -13,7 +13,7 @@ setWorkerUrl('/maplibre-gl-worker.mjs')
 
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { darkMapStyle } from '@/lib/mapStyle'
+import { darkMapStyle, SATELLITE_LAYER_ID, SATELLITE_IS_HIGH_RES } from '@/lib/mapStyle'
 import type { MapBench } from '@/lib/types'
 import { BenchSheet } from '@/components/BenchSheet'
 import { MapSearch } from '@/components/MapSearch'
@@ -42,6 +42,7 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
   const [locating, setLocating] = useState(false)
   const [userPos, setUserPos] = useState<[number, number] | null>(null)
   const [noWebgl, setNoWebgl] = useState(false)
+  const [satellite, setSatellite] = useState(false)
 
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
@@ -392,6 +393,16 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
 
       for (const b of initialBenches) benchCache.current.set(b.id, b)
       paint()
+      // Bring back whichever basemap they last chose.
+      try {
+        if (localStorage.getItem('benchmog:satellite') === '1') {
+          map.setLayoutProperty(SATELLITE_LAYER_ID, 'visibility', 'visible')
+          setSatellite(true)
+        }
+      } catch {
+        // private browsing — fall back to the painted map
+      }
+
       setReady(true)
       void loadBenches()
     })
@@ -450,6 +461,24 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
     mapRef.current?.flyTo({ center: [lng, lat], zoom, duration: 1200 })
   }, [])
 
+  /** Imagery is a layer in the same style, so this never reloads the map. */
+  const toggleSatellite = useCallback(() => {
+    const map = mapRef.current
+    if (!map) return
+    setSatellite((on) => {
+      const next = !on
+      if (map.getLayer(SATELLITE_LAYER_ID)) {
+        map.setLayoutProperty(SATELLITE_LAYER_ID, 'visibility', next ? 'visible' : 'none')
+      }
+      try {
+        localStorage.setItem('benchmog:satellite', next ? '1' : '0')
+      } catch {
+        // private browsing — the choice just will not persist
+      }
+      return next
+    })
+  }, [])
+
   return (
     <div className="relative h-[calc(100dvh-5rem)] w-full">
       {/* h-full, not `absolute inset-0`: MapLibre adds .maplibregl-map to this
@@ -495,6 +524,28 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
       </div>
 
       {/* Locate me */}
+      <button
+        onClick={toggleSatellite}
+        aria-label={satellite ? 'Switch to the map view' : 'Switch to satellite imagery'}
+        aria-pressed={satellite}
+        title={
+          satellite && !SATELLITE_IS_HIGH_RES
+            ? 'Sentinel-2 imagery, 10 m per pixel — good for terrain, too coarse to see a bench'
+            : undefined
+        }
+        className={`absolute bottom-44 right-3 z-20 flex h-12 w-12 items-center justify-center rounded-2xl border shadow-lg backdrop-blur transition active:scale-95 ${
+          satellite
+            ? 'border-acid/50 bg-acid/15 text-acid'
+            : 'border-ink-700 bg-ink-900/90 text-chalk-dim'
+        }`}
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2a10 10 0 0 1 10 10M12 22A10 10 0 0 1 2 12" />
+          <path d="M4.9 4.9a10 10 0 0 1 14.2 14.2" opacity="0.5" />
+        </svg>
+      </button>
+
       <button
         onClick={locate}
         aria-label="Find benches near me"

@@ -24,6 +24,35 @@ const LABEL_DIM = '#8b9a8c'
 export const ATTRIBUTION =
   '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a>'
 
+/**
+ * Satellite imagery.
+ *
+ * Default is EOX's Sentinel-2 cloudless mosaic for 2016, whose WMTS metadata
+ * releases it under CC BY 4.0 — usable commercially with attribution and,
+ * unlike Esri's World Imagery or Mapbox, with no key and no account. The
+ * trade-off is Sentinel's 10 m ground resolution: fine for seeing whether a
+ * bench sits in woodland, on a clifftop or in a car park, but it will not
+ * resolve the bench itself.
+ *
+ * Set NEXT_PUBLIC_MAPTILER_KEY to swap in MapTiler's sub-metre aerial imagery
+ * instead (free tier, 100k tiles a month, needs a MapTiler account).
+ */
+const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY
+
+export const SATELLITE_IS_HIGH_RES = Boolean(MAPTILER_KEY)
+
+const SENTINEL_ATTRIBUTION =
+  '<a href="https://s2maps.eu" target="_blank" rel="noreferrer">Sentinel-2 cloudless</a> by <a href="https://eox.at" target="_blank" rel="noreferrer">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>'
+
+const MAPTILER_ATTRIBUTION =
+  '<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noreferrer">© MapTiler</a>'
+
+const SATELLITE_TILES = MAPTILER_KEY
+  ? [`https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=${MAPTILER_KEY}`]
+  : ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg']
+
+export const SATELLITE_LAYER_ID = 'satellite'
+
 export const darkMapStyle: StyleSpecification = {
   version: 8,
   name: 'BenchMog Dusk',
@@ -33,6 +62,13 @@ export const darkMapStyle: StyleSpecification = {
       type: 'vector',
       url: 'https://tiles.openfreemap.org/planet',
       attribution: ATTRIBUTION,
+    },
+    satellite: {
+      type: 'raster',
+      tiles: SATELLITE_TILES,
+      tileSize: 256,
+      maxzoom: MAPTILER_KEY ? 20 : 18,
+      attribution: MAPTILER_KEY ? MAPTILER_ATTRIBUTION : SENTINEL_ATTRIBUTION,
     },
   },
   layers: [
@@ -118,6 +154,17 @@ export const darkMapStyle: StyleSpecification = {
       },
     },
 
+    // Satellite sits above the painted land and water but below roads and
+    // labels, so place names stay readable over imagery. Opaque, so it simply
+    // covers the fills when shown; toggled by visibility rather than by
+    // swapping styles, which would mean re-adding every bench layer.
+    {
+      id: 'satellite',
+      type: 'raster',
+      source: 'satellite',
+      layout: { visibility: 'none' },
+      paint: { 'raster-opacity': 1 },
+    },
     {
       id: 'road-path',
       type: 'line',
