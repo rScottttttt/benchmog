@@ -407,6 +407,13 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
         // private browsing — fall back to the painted map
       }
 
+      // MapLibre renders the compact attribution expanded on first load and
+      // only collapses it once the "i" is clicked, which still buries the zoom
+      // control on a phone. Start it collapsed; the pill is right there.
+      map.getContainer()
+        .querySelector('.maplibregl-ctrl-attrib.maplibregl-compact')
+        ?.classList.remove('maplibregl-compact-show')
+
       setReady(true)
       void loadBenches()
     })
