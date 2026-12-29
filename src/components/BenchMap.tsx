@@ -225,9 +225,13 @@ export function BenchMap({ initialBenches = [], focusBenchId, focusCentre }: Pro
     })
     mapRef.current = map
 
-    // No `compact` flag: MapLibre shows the full OpenStreetMap credit on wide
-    // screens and collapses to a pill only on narrow ones.
-    map.addControl(new AttributionControl(), 'bottom-right')
+    // Compact: with satellite on, the full credit (OSM, OpenFreeMap, EOX,
+    // Copernicus, CC BY 4.0) wraps to three lines on a phone, covering a
+    // quarter of the map and the zoom control. Collapsing it to the standard
+    // "i" pill keeps every word of the required wording intact one tap away
+    // rather than shortening legally required text, and /about carries the
+    // same credits in full, always visible.
+    map.addControl(new AttributionControl({ compact: true }), 'bottom-right')
     map.addControl(
       new NavigationControl({ showCompass: false }),
       'bottom-right'
